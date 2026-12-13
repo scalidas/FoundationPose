@@ -1,0 +1,58 @@
+#!/bin/bash
+#SBATCH -A shey
+#SBATCH --job-name=strawberry_fp
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32G
+#SBATCH --time=04:00:00
+#SBATCH --output=strawberry_fp_%j.log
+#SBATCH --partition=a30
+
+# Navigate to repository root
+REPO_DIR="${SLURM_SUBMIT_DIR:-$(pwd)}"
+cd "$REPO_DIR"
+PARENT_DIR="$(dirname "$REPO_DIR")"
+
+# Configurable paths (override via: sbatch --export=ALL,SCENE_DIR=demo_data/my_scene run_strawberry_batch.sub)
+SCENE_DIR="${SCENE_DIR:-${REPO_DIR}/demo_data/strawberry1}"
+MESH_FILE="${MESH_FILE:-${SCENE_DIR}/mesh/strawberry1.obj}"
+OUTPUT_DIR="${OUTPUT_DIR:-${SCENE_DIR}/output}"
+MODE="${MODE:-register}"
+DEPTH_SCALE="${DEPTH_SCALE:-1000.0}"
+AXIS_SCALE="${AXIS_SCALE:-0.03}"
+SIF_IMAGE="${SIF_IMAGE:-${REPO_DIR}/foundationpose.sif}"
+NVIDIA_LIBS_DIR="${NVIDIA_LIBS_DIR:-/scratch/gilbreth/${USER}/nvidia_libs}"
+
+echo "=========================================================="
+echo "Starting Strawberry 6DoF Pose Estimation Batch Job on Gilbreth"
+echo "Job ID:    $SLURM_JOB_ID"
+echo "Node:      $SLURMD_NODENAME"
+echo "Scene Dir: $SCENE_DIR"
+echo "Mesh File: $MESH_FILE"
+echo "Output:    $OUTPUT_DIR"
+echo "=========================================================="
+
+# Ensure nvidia library symlinks exist on first run
+mkdir -p "$NVIDIA_LIBS_DIR"
+if [ ! -e "${NVIDIA_LIBS_DIR}/libcuda.so.1" ]; then
+  singularity exec --cleanenv --nv "$SIF_IMAGE" \
+    bash -c "ln -sf /.singularity.d/libs/libcuda.so* /.singularity.d/libs/libnvidia-ml.so* /.singularity.d/libs/libnvidia-ptxjitcompiler.so* '${NVIDIA_LIBS_DIR}/'"
+fi
+
+# Run completely headless via Singularity exec (No ThinLinc or Qt window required)
+singularity exec --cleanenv --nv \
+  --bind "$PARENT_DIR":"$PARENT_DIR" \
+  --bind /scratch:/scratch \
+  --bind /tmp:/tmp \
+  --env LD_LIBRARY_PATH="${NVIDIA_LIBS_DIR}:/usr/lib/x86_64-linux-gnu:/opt/conda/envs/my/lib/python3.8/site-packages/torch/lib:\$LD_LIBRARY_PATH" \
+  --env NVIDIA_DISABLE_REQUIRE=1 \
+  "$SIF_IMAGE" \
+  python estimate_strawberry_pose.py \
+    --mesh_file "$MESH_FILE" \
+    --test_scene_dir "$SCENE_DIR" \
+    --output_dir "$OUTPUT_DIR" \
+    --mode "$MODE" \
+    --depth_scale "$DEPTH_SCALE" \
+    --axis_scale "$AXIS_SCALE"
+
+echo "Batch job complete! Check output in ${OUTPUT_DIR}"

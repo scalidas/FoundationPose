@@ -1,0 +1,37 @@
+#!/bin/bash
+#SBATCH -A shey
+#SBATCH --job-name=langsam_seg
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32G
+#SBATCH --time=00:30:00
+#SBATCH --output=langsam_%j.log
+#SBATCH --partition=a30
+
+# Navigate to repository root
+REPO_DIR="${SLURM_SUBMIT_DIR:-$(pwd)}"
+cd "$REPO_DIR"
+
+# Configurable parameters (override via: sbatch --export=ALL,DATA_DIR=demo_data/strawberry2 run_langsam_segmentation.sub)
+LANGSAM_VENV="${LANGSAM_VENV:-/scratch/gilbreth/${USER}/venv_langsam}"
+DATA_DIR="${DATA_DIR:-demo_data/strawberry1}"
+TEXT_PROMPT="${TEXT_PROMPT:-strawberry}"
+BOX_THRESHOLD="${BOX_THRESHOLD:-0.25}"
+TEXT_THRESHOLD="${TEXT_THRESHOLD:-0.20}"
+
+echo "=========================================================="
+echo "Starting Lang-SAM Strawberry Segmentation on Gilbreth"
+echo "Job ID:   $SLURM_JOB_ID"
+echo "Node:     $SLURMD_NODENAME"
+echo "Repo:     $REPO_DIR"
+echo "Data Dir: $DATA_DIR"
+echo "=========================================================="
+
+"${LANGSAM_VENV}/bin/python" generate_strawberry_masks.py \
+  --data_dir "$DATA_DIR" \
+  --text_prompt "$TEXT_PROMPT" \
+  --box_threshold "$BOX_THRESHOLD" \
+  --text_threshold "$TEXT_THRESHOLD" \
+  --device cuda
+
+echo "Segmentation complete! Check masks in ${DATA_DIR}/masks/"

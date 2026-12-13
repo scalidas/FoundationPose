@@ -1,0 +1,30 @@
+#!/bin/bash
+#SBATCH -A shey
+#SBATCH --job-name=pull_fp
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64G
+#SBATCH --time=02:00:00
+#SBATCH --output=pull_%j.log
+#SBATCH --partition=a30
+
+# Navigate to repository root (directory from which sbatch was run)
+REPO_DIR="${SLURM_SUBMIT_DIR:-$(pwd)}"
+cd "$REPO_DIR"
+
+# Per-user scratch cache/tmp directories on Gilbreth
+USER_SCRATCH="/scratch/gilbreth/${USER}"
+export APPTAINER_CACHEDIR="${USER_SCRATCH}/apptainer_cache"
+export APPTAINER_TMPDIR="${USER_SCRATCH}/apptainer_tmp"
+export SINGULARITY_CACHEDIR="$APPTAINER_CACHEDIR"
+export SINGULARITY_TMPDIR="$APPTAINER_TMPDIR"
+
+mkdir -p "$APPTAINER_CACHEDIR" "$APPTAINER_TMPDIR"
+rm -rf "${APPTAINER_TMPDIR:?}"/*
+
+# Throttle squashfs threads and memory footprint
+export APPTAINER_MKSQUASHFS_ARGS="-processors 2 -mem 16G"
+export SINGULARITY_MKSQUASHFS_ARGS="-processors 2 -mem 16G"
+
+# Pull and convert the Docker image into foundationpose.sif
+singularity pull --disable-cache foundationpose.sif docker://shingarey/foundationpose_custom_cuda121:latest

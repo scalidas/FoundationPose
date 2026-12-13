@@ -156,3 +156,14 @@ data/
 logs/
 !BundleTrack/XMem/inference/data
 run_used.yml
+
+# Siddarth added stuff
+debug_vis/
+*.sif
+*.log
+slurm-*.out
+venv_*/
+nvidia_libs/
+demo_data/
+weights/
+mycpp/build/
