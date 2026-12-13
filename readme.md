@@ -1,3 +1,5 @@
+> **🍓 Strawberry Pose Estimation Team Guide (Purdue Gilbreth):** See [`STRAWBERRY_POSE_ESTIMATION_GUIDE.md`](STRAWBERRY_POSE_ESTIMATION_GUIDE.md) for Singularity/SLURM cluster setup, Lang-SAM mask generation, and headless batch execution instructions.
+
 # FoundationPose: Unified 6D Pose Estimation and Tracking of Novel Objects
 [[Paper]](https://arxiv.org/abs/2312.08344) [[Website]](https://nvlabs.github.io/FoundationPose/)
 
